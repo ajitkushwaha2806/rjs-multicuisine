@@ -4238,6 +4238,24 @@ export const MENU_CATEGORIES = [
   })
 ];
 
+// High quality curated Unsplash food images for menu items without default photos
+export const FALLBACK_DISH_IMAGES = {
+  'zuppa de fungi': 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+  'chef special garlic bread': 'https://images.unsplash.com/photo-1619535860434-ba1d8fa12536?auto=format&fit=crop&w=800&q=80',
+  'cheese & paneer masala': 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80',
+  'mushroom masala': 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80',
+  'cheese masala 450gm': 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+  'triple fried rice': 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
+  'handi dum biryani': 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
+  'pizza from napoli pizza': 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80',
+  'baked macaroni with pineapple': 'https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&w=800&q=80',
+  'lasagne supreme': 'https://images.unsplash.com/photo-1574894709920-11b28e7367e3?auto=format&fit=crop&w=800&q=80',
+  'pinacolada': 'https://images.unsplash.com/photo-1587888637140-849b25d80ef9?auto=format&fit=crop&w=800&q=80',
+  'lassi': '/lassi.jpg',
+  'lasaniya alu': 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
+  'pasta alfredo': 'https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=800&q=80',
+};
+
 // Extract and normalize all 156 dishes
 export const SAMPLE_MENU_ITEMS = [];
 
@@ -4251,11 +4269,14 @@ export const SAMPLE_MENU_ITEMS = [];
   (cat.sub_category || []).forEach((sub) => {
     (sub.items || []).forEach((it) => {
       const nameLower = (it.name || '').toLowerCase();
+      const cleanName = nameLower.trim();
 
-      // Dish image (falls back to clean placeholder if no image exists)
+      // Dish image (falls back to Unsplash photo, then placeholder)
       let img = '/placeholder-food.svg';
       if (it.name === 'Dal Makhani') {
         img = '/dal-makhani.jpg';
+      } else if (FALLBACK_DISH_IMAGES[cleanName]) {
+        img = FALLBACK_DISH_IMAGES[cleanName];
       } else if (it.media && it.media[0] && it.media[0].url) {
         img = it.media[0].url;
       }

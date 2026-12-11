@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getMenuCollection, getPriceCollection } from '@/lib/mongodb';
-import { SAMPLE_MENU_ITEMS, MENU_CATEGORIES } from '@/data/menuData';
+import { SAMPLE_MENU_ITEMS, MENU_CATEGORIES, FALLBACK_DISH_IMAGES } from '@/data/menuData';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,15 +45,39 @@ export async function GET() {
       console.warn('Could not fetch price overrides for menu:', e);
     }
 
-    // Merge latest price overrides from DB
+    // Check if any MongoDB items need an image update
+    const itemsToUpdate = [];
+
+    // Merge latest price overrides from DB and ensure images are never empty/placeholder
     const finalItems = (dbItems.length > 0 ? dbItems : SAMPLE_MENU_ITEMS).map((item) => {
       const customPrice = priceMap[item.id];
+      const cleanName = (item.name || '').toLowerCase().trim();
+      let activeImage = item.image;
+
+      if (!activeImage || activeImage === '/placeholder-food.svg' || activeImage.trim() === '' || (cleanName === 'lassi' && activeImage !== '/lassi.jpg')) {
+        const unsplashImg = FALLBACK_DISH_IMAGES[cleanName];
+        if (unsplashImg) {
+          activeImage = unsplashImg;
+          itemsToUpdate.push({ id: item.id, image: unsplashImg });
+        }
+      }
+
       return {
         ...item,
+        image: activeImage || '/placeholder-food.svg',
         price: customPrice !== undefined ? Number(customPrice) : Number(item.price),
         hasCustomPrice: customPrice !== undefined && Number(customPrice) !== Number(item.price),
       };
     });
+
+    // Asynchronously patch placeholder images in MongoDB collection
+    if (itemsToUpdate.length > 0 && dbItems.length > 0) {
+      Promise.all(
+        itemsToUpdate.map(({ id, image }) =>
+          menuCollection.updateOne({ id }, { $set: { image, updatedAt: new Date() } }).catch(() => {})
+        )
+      ).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,
